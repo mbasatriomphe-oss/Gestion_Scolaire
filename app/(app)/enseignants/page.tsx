@@ -14,16 +14,13 @@ import { RowActions } from '@/components/app/row-actions'
 import { SimpleSelect } from '@/components/app/simple-select'
 import { StatCard } from '@/components/app/stat-card'
 import { StatusBadge } from '@/components/app/status-badge'
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { matches, Toolbar } from '@/components/app/toolbar'
 import { useCanEdit } from '@/hooks/use-permission'
 import { useCrudState } from '@/hooks/use-crud-state'
 import { downloadCSV, formatCompactMoney, formatDate, formatMoney } from '@/lib/format'
 import { db, useCurrentUser, useDB } from '@/lib/store'
 import { getApiErrorMessage } from '@/lib/api'
-import { createTeacher, deleteTeacher, listTeachers, updateTeacher, type TeacherCredentials, type TeacherFormValues } from '@/lib/teachers-api'
+import { createTeacher, deleteTeacher, listTeachers, updateTeacher, type TeacherFormValues } from '@/lib/teachers-api'
 import type { Teacher } from '@/lib/types'
 
 export default function TeachersPage() {
@@ -43,7 +40,6 @@ function TeachersView({ initialQuery }: { initialQuery: string }) {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [reload, setReload] = useState(0)
-  const [credentials, setCredentials] = useState<TeacherCredentials | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -190,8 +186,7 @@ function TeachersView({ initialQuery }: { initialQuery: string }) {
               const result = await createTeacher(values)
               setTeachers((items) => [result.teacher, ...items])
               syncLocalTeacher(result.teacher)
-              setCredentials(result.credentials)
-              toast.success(`${v.firstName} ${v.lastName} a été enregistré.`)
+              toast.success(`${v.firstName} ${v.lastName} a été enregistré. Accès envoyé par e-mail.`)
             }
           } catch (error) {
             return getApiErrorMessage(error)
@@ -212,21 +207,6 @@ function TeachersView({ initialQuery }: { initialQuery: string }) {
           crud.setDeleting(null)
         }}
       />
-      <Dialog open={Boolean(credentials) && !crud.formOpen} onOpenChange={(open) => { if (!open) setCredentials(null) }}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Identifiants de l’enseignant</DialogTitle>
-            <DialogDescription>Copiez ces identifiants maintenant. Le mot de passe ne sera plus affiché après la fermeture de cette fenêtre.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3">
-            <Label htmlFor="teacher-login">Identifiant</Label>
-            <Input id="teacher-login" readOnly value={credentials?.login ?? ''} onFocus={(event) => event.currentTarget.select()} />
-            <Label htmlFor="teacher-password">Mot de passe initial</Label>
-            <Input id="teacher-password" readOnly value={credentials?.mot_de_passe ?? ''} onFocus={(event) => event.currentTarget.select()} />
-          </div>
-          <DialogFooter><Button onClick={() => setCredentials(null)}>J’ai noté les identifiants</Button></DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

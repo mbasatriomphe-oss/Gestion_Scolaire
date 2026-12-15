@@ -8,12 +8,13 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
-import { clearAuthToken, getApiErrorMessage, logout as apiLogout } from '@/lib/api'
+import { clearAuthToken, getActiveSchoolCode, getApiErrorMessage, logout as apiLogout } from '@/lib/api'
 import { ALL_NAV, ROLE_LABELS } from '@/lib/permissions'
 import { db } from '@/lib/store'
 import type { AppUser } from '@/lib/types'
 import { SidebarNav } from './app-sidebar'
 import { CommandSearch } from './command-search'
+import { NotificationsPlateforme } from './notifications-plateforme'
 import { Avatar } from './person-cell'
 
 export function Topbar({ user }: { user: AppUser }) {
@@ -21,6 +22,7 @@ export function Topbar({ user }: { user: AppUser }) {
   const { resolvedTheme, setTheme } = useTheme()
   const pathname = usePathname()
   const router = useRouter()
+  const schoolCode = getActiveSchoolCode()
   const current = ALL_NAV.find((n) => pathname.startsWith(n.href))
 
   return (
@@ -42,6 +44,7 @@ export function Topbar({ user }: { user: AppUser }) {
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
         <CommandSearch role={user.role} />
+        {schoolCode && user.role === 'admin' && <NotificationsPlateforme />}
         <Button variant="ghost" size="icon" onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')} aria-label="Basculer le thème">
           <Sun className="hidden dark:block" />
           <Moon className="dark:hidden" />
@@ -54,11 +57,15 @@ export function Topbar({ user }: { user: AppUser }) {
               <span className="text-[11px] text-muted-foreground">{ROLE_LABELS[user.role]}</span>
             </span>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-72">
             <DropdownMenuGroup>
               <DropdownMenuLabel>
                 <span className="block text-sm font-semibold text-foreground">{user.name}</span>
                 <span className="block text-xs font-normal">{user.email}</span>
+                {schoolCode && <span className="mt-2 block text-xs font-normal">
+                  Code de l’école
+                  <code className="block break-all select-all">{schoolCode}</code>
+                </span>}
               </DropdownMenuLabel>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
@@ -72,8 +79,8 @@ export function Topbar({ user }: { user: AppUser }) {
                 } catch (error) {
                   toast.error(`La session locale est fermée, mais la déconnexion serveur a échoué : ${getApiErrorMessage(error)}`)
                 } finally {
-                  clearAuthToken()
                   db.logout()
+                  clearAuthToken()
                   router.replace('/')
                 }
               }}

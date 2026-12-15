@@ -25,7 +25,6 @@ interface TeacherPage {
 
 export interface TeacherCredentials {
   login: string
-  mot_de_passe: string
 }
 
 export interface TeacherFormValues {

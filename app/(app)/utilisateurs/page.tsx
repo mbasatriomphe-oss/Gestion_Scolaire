@@ -56,7 +56,7 @@ export default function UsersPage() {
   const columns: Column<ApiUser>[] = [
     { key: 'user', header: 'Utilisateur', sortValue: (item) => item.nom_complet, cell: (item) => <PersonCell name={item.nom_complet} sub={item.login} /> },
     { key: 'email', header: 'E-mail', sortValue: (item) => item.email ?? '', cell: (item) => item.email ?? '—' },
-    { key: 'role', header: 'Rôle', sortValue: (item) => item.role, cell: (item) => roleLabels[item.role] ?? item.role },
+    { key: 'role', header: 'Rôle', sortValue: (item) => item.role, cell: (item) => item.super_admin ? 'Super administrateur' : (roleLabels[item.role] ?? item.role) },
     { key: 'lastLogin', header: 'Dernière connexion', sortValue: (item) => item.derniere_connexion ?? '', cell: (item) => item.derniere_connexion ? formatDate(item.derniere_connexion) : 'Jamais' },
     { key: 'status', header: 'Statut', sortValue: (item) => item.actif ? 'actif' : 'inactif', cell: (item) => <StatusBadge status={item.actif ? 'actif' : 'inactif'} /> },
     { key: 'action', header: '', cell: (item) => ['comptable', 'secretaire'].includes(item.role) && String(item.id_user) !== currentUser?.id ? (

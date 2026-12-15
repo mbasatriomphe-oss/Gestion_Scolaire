@@ -135,6 +135,7 @@ export interface Expense {
 }
 
 export interface AppUser {
+  platformAdmin?: boolean
   id: string
   name: string
   email: string

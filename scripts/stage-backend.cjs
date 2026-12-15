@@ -2,7 +2,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 
 const projectDirectory = path.resolve(__dirname, '..')
-const sourceDirectory = path.resolve(projectDirectory, '..', 'Projet-scolors-client-Bunia')
+const sourceDirectory = path.resolve(projectDirectory, '..', 'Backend')
 const stagingDirectory = path.join(projectDirectory, 'backend-runtime')
 
 const requiredPaths = [
@@ -23,6 +23,7 @@ const excludedPaths = [
   'storage',
   'tests',
   'docs',
+  path.join('database', 'ecoles'),
   'script.sql',
   'phpunit.xml',
   'README.md',
@@ -42,6 +43,7 @@ fs.cpSync(sourceDirectory, stagingDirectory, {
   filter: (source) => {
     const relativePath = path.relative(sourceDirectory, source)
     if (!relativePath) return true
+    if (/\.sqlite(?:-.*)?$/i.test(relativePath)) return false
     const segments = relativePath.split(path.sep)
     if (segments.some((segment) => segment === '.env' || (segment.startsWith('.env.') && segment !== '.env.example'))) {
       return false

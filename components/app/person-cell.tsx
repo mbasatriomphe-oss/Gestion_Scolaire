@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 const PALETTE = [
   'bg-primary/10 text-primary',
-  'bg-gold/20 text-[oklch(0.45_0.1_75)] dark:text-gold',
+  'bg-gold/20 text-gold',
   'bg-chart-3/15 text-chart-3',
   'bg-chart-4/15 text-chart-4',
   'bg-chart-5/12 text-chart-5',

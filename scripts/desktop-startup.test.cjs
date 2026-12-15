@@ -66,7 +66,7 @@ function loadDesktop({ directory, userData, port = 0, httpModule = http, childPr
   const desktop = vm.runInContext(`({
     probeBackend, waitForBackend, spawnBackend, runBackendCommand,
     startBackendProcess, stopBackend, isPortAvailable, getBackendEnvironment,
-    applyInstallerDatabaseSettings, bootstrapAdministrator, ensureBackend,
+    applyInstallerDatabaseSettings, ensureBackend,
     get mainWindow() { return mainWindow },
     set mainWindow(value) { mainWindow = value },
     get backendProcess() { return backendProcess },
@@ -151,60 +151,6 @@ test('startup reports an exited PHP process instead of waiting for health checks
   desktop.backendProcess = { ...fakeProcess(), exitCode: 1 }
   await assert.rejects(desktop.waitForBackend(1000), /PHP\/Laravel/)
   assert.equal(httpModule.calls, 0)
-})
-
-function bootstrapCommandProcess(result) {
-  return {
-    spawn() {
-      const child = new EventEmitter()
-      child.stdout = new PassThrough()
-      child.stderr = new PassThrough()
-      child.stdout.once('end', () => child.emit('close', 0))
-      queueMicrotask(() => {
-        child.stderr.end()
-        child.stdout.end(JSON.stringify(result))
-      })
-      return child
-    },
-  }
-}
-
-test('first administrator credentials are displayed locally without entering the server log', async (t) => {
-  const directory = temporaryDirectory(t)
-  const credentials = { created: true, login: 'admin-unique-test', password: 'PrivatePasswordForTest123!' }
-  const dialogs = []
-  const desktop = loadDesktop({
-    directory,
-    userData: directory,
-    childProcessModule: bootstrapCommandProcess(credentials),
-    dialogModule: { async showMessageBox(options) { dialogs.push(options) } },
-  })
-  let logged = ''
-  desktop.backendLogStream = new PassThrough()
-  desktop.backendLogStream.on('data', (chunk) => { logged += chunk.toString() })
-
-  await desktop.bootstrapAdministrator()
-  assert.equal(dialogs.length, 1)
-  assert.ok(dialogs[0].detail.includes(credentials.login))
-  assert.ok(dialogs[0].detail.includes(credentials.password))
-  assert.ok(!logged.includes(credentials.login))
-  assert.ok(!logged.includes(credentials.password))
-  desktop.stopBackend()
-})
-
-test('existing installations do not display first administrator credentials again', async (t) => {
-  const directory = temporaryDirectory(t)
-  let dialogs = 0
-  const desktop = loadDesktop({
-    directory,
-    userData: directory,
-    childProcessModule: bootstrapCommandProcess({ created: false }),
-    dialogModule: { async showMessageBox() { dialogs += 1 } },
-  })
-  desktop.backendLogStream = new PassThrough()
-  await desktop.bootstrapAdministrator()
-  assert.equal(dialogs, 0)
-  desktop.stopBackend()
 })
 
 test('a second desktop process exits before starting the backend', (t) => {
@@ -389,7 +335,7 @@ test('real PHP supports successive Artisan commands, MySQL settings and Laravel 
   assert.match(log, /Development Server/)
 })
 
-test('installer SQLite choice creates a usable local database and first administrator', {
+test('installer SQLite choice creates a usable local database and applies school migrations', {
   skip: process.platform !== 'win32' ? 'The desktop package contains Windows PHP.' : false,
   timeout: 120000,
 }, async (t) => {
@@ -431,10 +377,5 @@ test('installer SQLite choice creates a usable local database and first administ
   await desktop.runBackendCommand('key:generate', ['--force'])
   await desktop.runBackendCommand('migrate', ['--force'])
   assert.ok(fs.statSync(databasePath).size > 0)
-  const first = JSON.parse((await desktop.runBackendCommand('auth:bootstrap-desktop-admin', ['--no-interaction'], { captureOutput: true })).trim())
-  assert.equal(first.created, true)
-  assert.equal(first.login, 'admin')
-  assert.equal(first.password, 'admin1234')
-  const second = JSON.parse((await desktop.runBackendCommand('auth:bootstrap-desktop-admin', ['--no-interaction'], { captureOutput: true })).trim())
-  assert.equal(second.created, false)
+  await desktop.runBackendCommand('ecoles:migrate', ['--no-interaction'])
 })

@@ -13,7 +13,7 @@ export function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () =
   return (
     <div className="flex h-full flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center px-5">
-        <Logo className="text-white" />
+        <Logo className="text-sidebar-foreground" />
       </div>
       <nav aria-label="Navigation principale" className="flex-1 overflow-y-auto px-3 pt-4 pb-6 [scrollbar-width:thin]">
         {NAV_GROUPS.map((group) => {
@@ -34,7 +34,7 @@ export function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () =
                         aria-current={active ? 'page' : undefined}
                         className={cn(
                           'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all duration-200',
-                          active ? 'bg-sidebar-accent text-white' : 'text-sidebar-foreground/70 hover:bg-sidebar-accent/60 hover:text-white',
+                          active ? 'bg-sidebar-primary text-sidebar-primary-foreground' : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
                         )}
                       >
                         <span className={cn('absolute top-1/2 left-0 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-sidebar-primary transition-all duration-300', active ? 'opacity-100' : 'h-0 opacity-0')} />
@@ -50,7 +50,7 @@ export function SidebarNav({ role, onNavigate }: { role: Role; onNavigate?: () =
         })}
       </nav>
       <div className="m-3 rounded-xl border border-sidebar-border bg-gradient-to-br from-sidebar-accent to-sidebar p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-white">
+        <div className="flex items-center gap-2 text-sm font-semibold text-sidebar-foreground">
           <Sparkles className="size-4 text-sidebar-primary" />
           Année scolaire
         </div>

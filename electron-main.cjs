@@ -210,7 +210,7 @@ function getPhpArguments() {
   ]
 }
 
-function runBackendCommand(command, args, { captureOutput = false } = {}) {
+function runBackendCommand(command, args) {
   return new Promise((resolve, reject) => {
     const child = spawn(
       phpExecutable,
@@ -228,13 +228,7 @@ function runBackendCommand(command, args, { captureOutput = false } = {}) {
       },
     )
     const logPath = path.join(appDataDirectory, 'laravel-server.log')
-    let output = ''
-    if (captureOutput) {
-      child.stdout.setEncoding('utf8')
-      child.stdout.on('data', (chunk) => { output += chunk })
-    } else {
-      child.stdout.pipe(backendLogStream, { end: false })
-    }
+    child.stdout.pipe(backendLogStream, { end: false })
     child.stderr.pipe(backendLogStream, { end: false })
     let settled = false
     const timeout = setTimeout(() => {
@@ -255,7 +249,7 @@ function runBackendCommand(command, args, { captureOutput = false } = {}) {
       settled = true
       clearTimeout(timeout)
       if (code === 0) {
-        resolve(captureOutput ? output : undefined)
+        resolve()
       } else {
         reject(
           new Error(
@@ -264,33 +258,6 @@ function runBackendCommand(command, args, { captureOutput = false } = {}) {
         )
       }
     })
-  })
-}
-
-async function bootstrapAdministrator() {
-  const output = await runBackendCommand('auth:bootstrap-desktop-admin', ['--no-interaction'], { captureOutput: true })
-  let credentials
-  try {
-    credentials = JSON.parse(output.trim())
-  } catch {
-    throw new Error('Impossible de lire le résultat de la préparation du premier administrateur.')
-  }
-
-  if (!credentials || typeof credentials.created !== 'boolean') {
-    throw new Error('La préparation du premier administrateur a renvoyé un résultat invalide.')
-  }
-  if (!credentials.created) return
-  if (typeof credentials.login !== 'string' || typeof credentials.password !== 'string') {
-    throw new Error('Les identifiants du premier administrateur sont incomplets.')
-  }
-
-  await dialog.showMessageBox({
-    type: 'info',
-    title: 'Premier accès à Scolaris',
-    message: 'Votre compte administrateur a été créé.',
-    detail: `Identifiant : ${credentials.login}\nMot de passe : ${credentials.password}\n\nCes identifiants sont affichés une seule fois. Conservez-les avant de continuer. Vous pourrez modifier votre mot de passe après connexion.`,
-    buttons: ['J’ai conservé mes identifiants'],
-    noLink: true,
   })
 }
 
@@ -461,10 +428,10 @@ async function ensureBackend() {
     await runBackendCommand('key:generate', ['--force'])
   }
   await runBackendCommand('migrate', ['--force'])
+  await runBackendCommand('ecoles:migrate', ['--no-interaction'])
 
   backendProcess = startBackendProcess()
   await waitForBackend()
-  await bootstrapAdministrator()
 
   return appEnvironmentPath
 }

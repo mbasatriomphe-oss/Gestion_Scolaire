@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
 const ICONS: Record<AppNotification['type'], { icon: typeof Bell; className: string }> = {
   paiement: { icon: Wallet, className: 'bg-success/12 text-success' },
   absence: { icon: CalendarX, className: 'bg-destructive/10 text-destructive' },
-  inscription: { icon: UserPlus, className: 'bg-gold/15 text-[oklch(0.5_0.1_75)] dark:text-gold' },
+  inscription: { icon: UserPlus, className: 'bg-gold/15 text-gold' },
   note: { icon: ClipboardList, className: 'bg-primary/10 text-primary' },
   systeme: { icon: Settings2, className: 'bg-muted text-muted-foreground' },
 }

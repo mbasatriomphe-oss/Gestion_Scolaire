@@ -6,7 +6,7 @@ import { Loader2, Lock } from 'lucide-react'
 import Link from 'next/link'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { ApiError, clearAuthToken, getApiErrorMessage, getCurrentUser, hasAuthToken } from '@/lib/api'
+import { ApiError, clearAuthToken, getActiveSchoolCode, getApiErrorMessage, getCurrentUser, hasAuthToken, request } from '@/lib/api'
 import { canAccess, moduleFromPath } from '@/lib/permissions'
 import { db, useCurrentUser, useDB } from '@/lib/store'
 import { AppSidebar } from './app-sidebar'
@@ -45,8 +45,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       .catch((error: unknown) => {
         if (!active) return
         if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
-          clearAuthToken()
           db.logout()
+          clearAuthToken()
           router.replace('/')
           toast.error(getApiErrorMessage(error))
           return
@@ -62,9 +62,31 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [hydrated, retry, router])
 
+  useEffect(() => {
+    if (!authChecked || !user || !getActiveSchoolCode()) return
+
+    const heartbeat = () => {
+      if (document.visibilityState !== 'visible') return
+      void request('/auth/me', {}, true, false).catch((error: unknown) => {
+        if (error instanceof ApiError && [401, 403].includes(error.status) && hasAuthToken()) {
+          clearAuthToken()
+          db.logout()
+          router.replace('/')
+          toast.error(getApiErrorMessage(error))
+        }
+      })
+    }
+    const timer = window.setInterval(heartbeat, 30_000)
+    document.addEventListener('visibilitychange', heartbeat)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', heartbeat)
+    }
+  }, [authChecked, user, router])
+
   if (!hydrated || !authChecked || !data || (!user && !authError)) {
     return (
-      <div className="flex min-h-svh items-center justify-center bg-background">
+      <div className="flex min-h-svh items-center justify-center bg-app-canvas">
         <Loader2 className="size-6 animate-spin text-gold" aria-label="Chargement" />
       </div>
     )
@@ -72,15 +94,15 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   if (authError) {
     return (
-      <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-background p-6 text-center">
+      <div className="flex min-h-svh flex-col items-center justify-center gap-4 bg-app-canvas p-6 text-center">
         <p role="alert" className="max-w-md text-sm text-destructive">{authError}</p>
         <div className="flex gap-2">
           <Button onClick={() => setRetry((value) => value + 1)}>Réessayer</Button>
           <Button
             variant="outline"
             onClick={() => {
-              clearAuthToken()
               db.logout()
+              clearAuthToken()
               router.replace('/')
             }}
           >
@@ -97,7 +119,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const allowed = moduleKey !== null && canAccess(user.role, moduleKey)
 
   return (
-    <div className="min-h-svh bg-background">
+    <div className="min-h-svh bg-app-canvas">
       <AppSidebar role={user.role} />
       <div className="flex min-h-svh flex-col lg:pl-64">
         <Topbar user={user} />
@@ -111,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </span>
               <h1 className="font-serif text-2xl font-semibold">Accès restreint</h1>
               <p className="max-w-sm text-sm text-muted-foreground">Votre rôle ne vous permet pas d&apos;accéder à ce module. Contactez un administrateur si nécessaire.</p>
-              <Button nativeButton={false} render={<Link href="/tableau-de-bord" />}>Retour au tableau de bord</Button>
+              <Button nativeButton={false} render={<Link href={user.role === 'eleve' ? '/espace-eleve' : '/tableau-de-bord'} />}>Retour à mon espace</Button>
             </div>
           )}
         </main>

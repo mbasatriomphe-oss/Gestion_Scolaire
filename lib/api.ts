@@ -6,6 +6,32 @@ const DEFAULT_API_URL = typeof window === 'undefined'
   : `${window.location.protocol}//${window.location.hostname}:8000/api`
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL).replace(/\/+$/, '')
 const TOKEN_KEY = 'scolaris-api-token'
+const SCHOOL_KEY = 'scolaris-school-code'
+
+export function getSchoolCode() {
+  return typeof window === 'undefined' ? '' : window.localStorage.getItem(SCHOOL_KEY) ?? ''
+}
+
+export function getActiveSchoolCode() {
+  return typeof window === 'undefined' ? '' : window.sessionStorage.getItem(SCHOOL_KEY) ?? ''
+}
+
+export interface SchoolRegistration {
+  nom_ecole: string
+  nom_complet: string
+  login: string
+  mot_de_passe: string
+  mot_de_passe_confirmation: string
+}
+
+export async function createSchool(data: SchoolRegistration) {
+  const school = await request<{ code: string; nom: string }>('/ecoles', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }, false)
+  window.localStorage.setItem(SCHOOL_KEY, school.code)
+  return school
+}
 
 export interface ApiUser {
   id_user: number
@@ -14,6 +40,8 @@ export interface ApiUser {
   nom_complet: string
   role: string
   actif: boolean
+  super_admin?: boolean
+  admin_plateforme?: boolean
   derniere_connexion: string | null
   id_enseignant?: number | null
 }
@@ -34,17 +62,30 @@ export class ApiError extends Error {
 }
 
 function getToken() {
-  return typeof window === 'undefined' ? null : window.localStorage.getItem(TOKEN_KEY)
+  if (typeof window === 'undefined') return null
+  const token = window.sessionStorage.getItem(TOKEN_KEY)
+  if (token) return token
+
+  const legacyToken = window.localStorage.getItem(TOKEN_KEY)
+  if (legacyToken) {
+    window.sessionStorage.setItem(TOKEN_KEY, legacyToken)
+    window.localStorage.removeItem(TOKEN_KEY)
+  }
+  return legacyToken
 }
 
 export function clearAuthToken() {
-  if (typeof window !== 'undefined') window.localStorage.removeItem(TOKEN_KEY)
+  if (typeof window === 'undefined') return
+  window.sessionStorage.removeItem(TOKEN_KEY)
+  window.sessionStorage.removeItem(SCHOOL_KEY)
+  window.localStorage.removeItem(TOKEN_KEY)
 }
 
 export async function request<T>(
   path: string,
   options: RequestInit = {},
   authenticated = true,
+  showLoading = true,
 ): Promise<T> {
   const headers = new Headers(options.headers)
   headers.set('Accept', 'application/json')
@@ -53,7 +94,10 @@ export async function request<T>(
   const token = authenticated ? getToken() : null
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
-  changeLoading(1)
+  const school = token ? getActiveSchoolCode() : ''
+  if (school) headers.set('X-Ecole', school)
+
+  if (showLoading) changeLoading(1)
   try {
   const response = await fetch(`${API_URL}${path}`, { ...options, headers })
   const text = await response.text()
@@ -78,7 +122,7 @@ export async function request<T>(
   }
 
   return payload as T
-  } finally { changeLoading(-1) }
+  } finally { if (showLoading) changeLoading(-1) }
 }
 
 function isRole(role: string): role is Role {
@@ -98,15 +142,17 @@ export function toAppUser(user: ApiUser): AppUser {
     role: user.role,
     status: user.actif ? 'actif' : 'inactif',
     lastLogin: user.derniere_connexion,
+    platformAdmin: user.admin_plateforme === true,
     ...(user.id_enseignant ? { teacherId: String(user.id_enseignant) } : {}),
   }
 }
 
-export async function login(identifier: string, password: string): Promise<AppUser> {
+export async function login(identifier: string, password: string, schoolCode = ''): Promise<AppUser> {
   const response = await request<LoginResponse>(
     '/auth/login',
     {
       method: 'POST',
+      headers: schoolCode ? { 'X-Ecole': schoolCode } : undefined,
       body: JSON.stringify({
         login: identifier.trim(),
         mot_de_passe: password,
@@ -116,7 +162,9 @@ export async function login(identifier: string, password: string): Promise<AppUs
     false,
   )
 
-  window.localStorage.setItem(TOKEN_KEY, response.token)
+  window.localStorage.setItem(SCHOOL_KEY, schoolCode)
+  window.sessionStorage.setItem(SCHOOL_KEY, schoolCode)
+  window.sessionStorage.setItem(TOKEN_KEY, response.token)
   try {
     return toAppUser(response.utilisateur)
   } catch (error) {

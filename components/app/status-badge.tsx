@@ -6,7 +6,7 @@ const STYLES: Record<string, string> = {
   danger: 'bg-destructive/10 text-destructive ring-destructive/25',
   neutral: 'bg-muted text-muted-foreground ring-border',
   navy: 'bg-primary/10 text-primary ring-primary/20',
-  gold: 'bg-gold/15 text-[oklch(0.48_0.1_75)] ring-gold/35 dark:text-gold',
+  gold: 'bg-gold/15 text-gold ring-gold/35',
 }
 
 const STATUS_TONE: Record<string, keyof typeof STYLES> = {

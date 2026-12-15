@@ -22,7 +22,17 @@ Les paramètres sont enregistrés dans la configuration de l’application sous 
 %APPDATA%\scolaris\backend\.env
 ```
 
-Au premier démarrage, l’application génère sa clé Laravel, applique les migrations en attente et démarre l’API locale en arrière-plan. Si la base ne contient aucun compte, elle crée le premier administrateur avec l’identifiant `admin` et le mot de passe `admin1234`, puis affiche ces identifiants. Changez le mot de passe dans Mon profil après connexion. Notez-les avant de fermer la fenêtre. Le serveur s’arrête lorsque vous fermez Scolaris. Les migrations ne suppriment pas les tables existantes ; faites une sauvegarde de la base avant d’appliquer des migrations à une base déjà utilisée.
+Au premier démarrage, Scolaris génère sa clé Laravel, applique les migrations et démarre l’API locale. Le serveur s’arrête à la fermeture de l’application.
+
+## Créer une école et son super administrateur
+
+1. Sur l’écran de connexion, choisissez **Créer une école** et saisissez son nom.
+2. Renseignez le nom, l’identifiant et le mot de passe du premier super administrateur. La demande reste en attente jusqu’à l’approbation par l’administrateur de la plateforme.
+3. Conservez le **code de l’école**. Le super administrateur et son équipe le saisissent à la connexion après l’approbation.
+
+Depuis le dossier `Backend`, appliquez les migrations avec `php artisan migrate`, puis créez le compte global avec `php artisan auth:create-admin --plateforme`. Connectez-vous avec ce compte en laissant le code de l’école vide pour ouvrir **Administration de la plateforme**. Le tableau de bord suit les écoles enregistrées sur cette même base centrale et compte les comptes distincts actifs au cours des deux dernières minutes.
+
+Les installations antérieures conservent leurs données et leurs comptes. Pour y accéder, laissez le champ **Code de l’école** vide. En SQLite, sauvegardez le fichier principal et le dossier `ecoles` du même répertoire. En MySQL, sauvegardez la base principale et les bases `scolaris_*`. Le compte MySQL doit pouvoir créer ces bases et y appliquer les migrations. En déploiement hors Electron, exécutez `php artisan migrate --force` puis `php artisan ecoles:migrate` à chaque mise à jour.
 
 Après une mise à jour, fermez les anciennes fenêtres de Scolaris avant de lancer la nouvelle version. Les dossiers de cache Laravel sont créés automatiquement dans le profil Windows et le démarrage attend jusqu’à 30 secondes que l’API réponde.
 
@@ -32,9 +42,15 @@ Si les paramètres MySQL sont incorrects, relancez l’installateur et décochez
 %APPDATA%\scolaris\backend\laravel-server.log
 ```
 
+## Espace élève et communiqués
+
+L’élève se connecte avec le code de son école, son matricule ou son e-mail, et son mot de passe. **Ma scolarité** affiche ses inscriptions, notes, bulletins et paiements. Dans **Communiqués**, l’administrateur publie les messages de son école et peut retirer un communiqué ou un commentaire. Les élèves peuvent commenter et ajouter ou retirer leur mention **J’aime**.
+
+**Mes notifications** conserve les nouveaux communiqués, inscriptions, paiements et notes ajoutées ou modifiées. Pour recevoir les mêmes alertes par e-mail, l’élève doit avoir une adresse dans son compte. Le serveur Laravel doit utiliser `MAIL_MAILER=smtp` et les paramètres `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` et `MAIL_FROM_ADDRESS` fournis par son service de messagerie. Sous Electron, ces paramètres se trouvent dans le fichier `.env` du profil d’application indiqué plus haut. Redémarrez le backend après leur modification. Le mode `log` consigne les messages localement.
+
 ## Enregistrer des enseignants et des élèves
 
-Connectez-vous avec un compte administrateur, puis ouvrez **Enseignants** ou **Élèves** et utilisez le bouton **Nouveau**. Le matricule et le compte sont créés dans la base choisie ; les identifiants initiaux s'affichent une seule fois après l'enregistrement. Une classe peut être attribuée immédiatement à l'élève si une année scolaire ouverte et une classe active existent, ou plus tard.
+Connectez-vous avec un compte administrateur, puis ouvrez **Enseignants** ou **Élèves** et utilisez le bouton **Nouveau**. Renseignez l’adresse e-mail du destinataire. Scolaris lui envoie son identifiant et son mot de passe initial par SMTP. L’écran d’administration confirme l’envoi. Si SMTP est indisponible, la création est annulée et peut être retentée. Une classe peut être attribuée immédiatement à l'élève si une année scolaire ouverte et une classe active existent, ou plus tard.
 
 ## Organiser l’année et gérer les résultats
 
@@ -78,7 +94,6 @@ Le fichier généré se trouve dans `release/Scolaris-Gestion-Scolaire-Setup-0.4
 ## Nouveautés 0.4.2
 
 - Icône Scolaris pour l’application, les raccourcis et l’installateur Windows.
-- Installation vierge : identifiant `admin`, mot de passe `admin1234`. Les comptes existants sont conservés lors des mises à jour.
 - Indicateur global pendant les requêtes de données, y compris les chargements simultanés et les erreurs.
 - Dans **Utilisateurs**, l’administrateur peut créer des comptables et des secrétaires. Les élèves sont créés depuis **Élèves**.
 - Chaque utilisateur, y compris un élève, peut ouvrir **Mon profil** pour modifier son nom, son e-mail et son mot de passe. Un changement de mot de passe révoque les sessions.

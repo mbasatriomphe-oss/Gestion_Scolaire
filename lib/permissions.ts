@@ -20,6 +20,9 @@ import type { Role } from './types'
 
 export type ModuleKey =
   | 'profil'
+  | 'espace-eleve'
+  | 'communiques'
+  | 'notifications-eleve'
   | 'journal-audit'
   | 'dashboard'
   | 'eleves'
@@ -48,7 +51,12 @@ export interface NavItem {
 export const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
   {
     label: 'Général',
-    items: [{ key: 'dashboard', label: 'Tableau de bord', href: '/tableau-de-bord', icon: LayoutDashboard }],
+    items: [
+      { key: 'dashboard', label: 'Tableau de bord', href: '/tableau-de-bord', icon: LayoutDashboard },
+      { key: 'espace-eleve', label: 'Ma scolarité', href: '/espace-eleve', icon: GraduationCap },
+      { key: 'communiques', label: 'Communiqués', href: '/communiques', icon: FileText },
+      { key: 'notifications-eleve', label: 'Mes notifications', href: '/notifications-eleve', icon: ClipboardList },
+    ],
   },
   {
     label: 'Scolarité',
@@ -103,8 +111,9 @@ export const ROLE_LABELS: Record<Role, string> = {
 type Access = 'edit' | 'read'
 
 const ACCESS: Record<Role, Partial<Record<ModuleKey, Access>>> = {
-  eleve: { profil: 'edit' },
+  eleve: { profil: 'edit', 'espace-eleve': 'read', communiques: 'read', 'notifications-eleve': 'read' },
   admin: {
+    communiques: 'edit',
     profil: 'edit',
     'journal-audit': 'read',
     dashboard: 'read',

@@ -15,7 +15,6 @@ import { StatCard } from '@/components/app/stat-card'
 import { StatusBadge } from '@/components/app/status-badge'
 import { matches, Toolbar } from '@/components/app/toolbar'
 import { StudentSheet } from '@/components/students/student-sheet'
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { getApiErrorMessage } from '@/lib/api'
 import { useCanEdit } from '@/hooks/use-permission'
 import { useCrudState } from '@/hooks/use-crud-state'
@@ -41,7 +40,6 @@ function StudentsView({ initialQuery }: { initialQuery: string }) {
   const [directory, setDirectory] = useState<StudentDirectory | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [credentials, setCredentials] = useState<{ login: string; mot_de_passe: string } | null>(null)
 
   const refresh = useCallback(async () => {
     const loaded = await loadStudentDirectory()
@@ -162,7 +160,7 @@ function StudentsView({ initialQuery }: { initialQuery: string }) {
     { name: 'status', label: 'Statut', type: 'select', required: true, options: [{ value: 'actif', label: 'Actif' }, { value: 'inactif', label: 'Inactif' }] },
     { name: 'parentName', label: 'Parent / tuteur' },
     { name: 'parentPhone', label: 'Téléphone du parent', type: 'tel', placeholder: '+243 97 00 00 000' },
-    { name: 'email', label: 'E-mail de l’élève', type: 'email', placeholder: 'eleve@exemple.com' },
+    { name: 'email', label: 'E-mail de l’élève', type: 'email', required: !crud.editing, placeholder: 'eleve@exemple.com' },
     { name: 'address', label: 'Adresse', placeholder: 'Cocody, Abidjan' },
   ]
 
@@ -307,27 +305,13 @@ function StudentsView({ initialQuery }: { initialQuery: string }) {
               students: [created.eleve, ...current.students],
               enrollments: created.inscription ? [created.inscription, ...current.enrollments] : current.enrollments,
             } : current)
-            setCredentials(created.identifiants_initiaux)
             db.notify({ type: 'inscription', title: 'Nouvel élève', message: `${created.eleve.prenom} ${created.eleve.nom} a été enregistré(e)${klass ? ` en ${klass.libelle}` : ' sans classe'}.` })
-            toast.success(`${created.eleve.prenom} ${created.eleve.nom} a été enregistré(e).`)
+            toast.success(`${created.eleve.prenom} ${created.eleve.nom} a été enregistré(e). Accès envoyé par e-mail.`)
           }
           void refresh().catch((error: unknown) => setLoadError(getApiErrorMessage(error)))
         }}
       />
 
-      <Dialog open={Boolean(credentials) && !crud.formOpen} onOpenChange={(open) => { if (!open) setCredentials(null) }}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Compte de l’élève créé</DialogTitle>
-            <DialogDescription>Conservez ces identifiants maintenant. Le mot de passe initial ne sera plus affiché après fermeture.</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3 rounded-lg border p-4 text-sm">
-            <p>Identifiant : <code className="select-all font-semibold">{credentials?.login}</code></p>
-            <p>Mot de passe initial : <code className="select-all font-semibold">{credentials?.mot_de_passe}</code></p>
-          </div>
-          <Button onClick={() => setCredentials(null)}>J’ai conservé ces identifiants</Button>
-        </DialogContent>
-      </Dialog>
 
       <StudentSheet student={viewing} onOpenChange={(o) => !o && setViewing(null)} />
     </>

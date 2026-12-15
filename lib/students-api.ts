@@ -106,7 +106,7 @@ export function createStudent(payload: StudentPayload) {
   return request<{
     eleve: ApiStudent
     inscription: ApiEnrollment | null
-    identifiants_initiaux: { login: string; mot_de_passe: string }
+    identifiants_initiaux: { login: string }
   }>('/eleves', { method: 'POST', body: JSON.stringify(payload) })
 }
 

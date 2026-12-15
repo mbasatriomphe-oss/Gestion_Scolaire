@@ -14,7 +14,7 @@ interface StatCardProps {
 
 const TONES = {
   navy: 'bg-primary/10 text-primary dark:bg-primary/15',
-  gold: 'bg-gold/15 text-[oklch(0.5_0.11_75)] dark:text-gold',
+  gold: 'bg-gold/15 text-gold',
   success: 'bg-success/12 text-success',
   danger: 'bg-destructive/10 text-destructive',
 }

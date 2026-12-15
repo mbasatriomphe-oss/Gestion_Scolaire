@@ -2,11 +2,13 @@
 
 import { useSyncExternalStore } from 'react'
 import { createSeed, DB_VERSION } from './seed'
+import { getActiveSchoolCode } from './api'
 import type { AppNotification, CollectionKey, Database, EntityOf } from './types'
 
 const STORAGE_KEY = 'scolaris-db'
 
 let state: Database | null = null
+let stateKey = STORAGE_KEY
 const listeners = new Set<() => void>()
 
 function migrate(data: Database): Database {
@@ -59,14 +61,47 @@ function migrate(data: Database): Database {
   }
 }
 
+function storageKey() {
+  const code = getActiveSchoolCode()
+  return code ? STORAGE_KEY + '.' + code : STORAGE_KEY
+}
+
+function initialData(): Database {
+  if (stateKey === STORAGE_KEY) return createSeed()
+
+  return {
+    version: DB_VERSION,
+    students: [],
+    teachers: [],
+    classes: [],
+    courses: [],
+    teachingAssignments: [],
+    timetable: [],
+    grades: [],
+    attendance: [],
+    enrollments: [],
+    payments: [],
+    expenses: [],
+    users: [],
+    notifications: [],
+    session: null,
+    settings: { schoolName: '', schoolYear: '', currency: 'USD', tuitionByLevel: {} },
+  }
+}
+
 function load(): Database {
-  if (state) return state
+  const key = storageKey()
+  if (state && key === stateKey) return state
+  stateKey = key
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(stateKey)
     if (raw) {
       const parsed = JSON.parse(raw) as Database
       if (parsed.version === DB_VERSION) {
-        state = parsed
+        state = stateKey === STORAGE_KEY ? parsed : {
+          ...parsed,
+          session: JSON.parse(window.sessionStorage.getItem(stateKey) ?? 'null') as Database['session'],
+        }
         return state
       }
       if (parsed.version === 1) {
@@ -78,7 +113,7 @@ function load(): Database {
   } catch {
     // Corrupted storage falls back to a fresh seed below.
   }
-  state = createSeed()
+  state = initialData()
   persist()
   return state
 }
@@ -86,7 +121,12 @@ function load(): Database {
 function persist() {
   if (!state) return
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+    if (stateKey === STORAGE_KEY) {
+      window.localStorage.setItem(stateKey, JSON.stringify(state))
+    } else {
+      window.localStorage.setItem(stateKey, JSON.stringify({ ...state, session: null }))
+      window.sessionStorage.setItem(stateKey, JSON.stringify(state.session))
+    }
   } catch {
     // Quota errors are non-fatal: the in-memory state remains usable.
   }
@@ -101,7 +141,7 @@ function setState(updater: (db: Database) => Database) {
 function subscribe(listener: () => void) {
   listeners.add(listener)
   const onStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY) {
+    if (e.key === storageKey()) {
       state = null
       listener()
     }
@@ -175,7 +215,7 @@ export const db = {
   },
   reset() {
     const session = load().session
-    state = { ...createSeed(), session }
+    state = { ...initialData(), session }
     persist()
     listeners.forEach((l) => l())
   },

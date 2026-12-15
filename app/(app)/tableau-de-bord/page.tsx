@@ -51,17 +51,17 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="relative overflow-hidden rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-lg sm:px-8 dark:bg-sidebar">
-        <div aria-hidden="true" className="absolute -top-24 -right-16 size-72 rounded-full bg-gold/20 blur-3xl" />
+      <div className="relative overflow-hidden rounded-3xl bg-primary px-6 py-7 text-primary-foreground shadow-lg sm:px-8">
+        <div aria-hidden="true" className="absolute -top-24 -right-16 size-72 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">
+            <p className="text-xs font-semibold tracking-[0.2em] text-primary-foreground uppercase">
               {user ? ROLE_LABELS[user.role] : 'Scolaris'} · {summary?.annee?.libelle ?? 'Aucune année scolaire'}
             </p>
             <h1 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">
               {hour < 18 ? 'Bonjour' : 'Bonsoir'}, {firstName}
             </h1>
-            <p className="mt-2 text-sm text-primary-foreground/70">{user?.role === 'enseignant' ? 'Retrouvez vos classes, vos cours et les élèves qui vous sont affectés.' : 'Les chiffres affichés proviennent des dossiers enregistrés dans la base de l’établissement.'}</p>
+            <p className="mt-2 text-sm text-primary-foreground/90">{user?.role === 'enseignant' ? 'Retrouvez vos classes, vos cours et les élèves qui vous sont affectés.' : 'Les chiffres affichés proviennent des dossiers enregistrés dans la base de l’établissement.'}</p>
           </div>
           {user?.role === 'admin' && (
             <Button nativeButton={false} variant="secondary" render={<Link href="/annees-scolaires" />}>
